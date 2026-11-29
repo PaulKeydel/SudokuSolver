@@ -37,6 +37,10 @@ public:
     /*! Reset the object and delete all candidates in set. After this, CandSet::size is 0.
     */
     void clear() { this->data.clear(); }
+    /*! Check whether the given digit is an element of the candidate set.
+        \param dig The digit to check.
+    */
+    bool contain(int dig) { return (this->data.find(dig) != this->data.end()); }
     /*! Return candidate at specific position.
         \param pos The position between 0 and size() - 1.
     */
@@ -96,21 +100,19 @@ struct Cell
     std::string cord2str();
     /*! Produces a formatted output string containing the entire set of candidates.*/
     std::string cand2str();
-    /*!Is equal to Cell::val?*/
-    bool isEq(int dig) { return (val == dig); };
     /*!Is cell unknown?*/
     bool isGap() { return (val == 0); };
     /*!Get length of cands set.*/
-    const int lc() { return candidates.size(); };
+    const int lc() { return candidates.size(); }
 };
 
 class Board
 {
 private:
     std::array<Cell, 81> b;
-    bool isInCol(int col, int digit);
-    bool isInRow(int row, int digit);
-    bool isInBlock(int block, int digit);
+    bool isInCol(int col, int digit, bool includeCands = false);
+    bool isInRow(int row, int digit, bool includeCands = false);
+    bool isInBlock(int block, int digit, bool includeCands = false);
 public:
     Board() {};
     Board(Board& other) { for (int k = 0; k < 81; k++) b[k] = other[k]; }

@@ -146,40 +146,43 @@ Cell& Board::atBlock(int block, int index)
     return b.at(9 * row_ + col_);
 }
 
-bool Board::isInCol(int col, int digit)
+bool Board::isInCol(int col, int digit, bool includeCands)
 {
     assert(col >= 0 && col < 9);
     int i = 0;
     bool found = false;
     while (i < 9 && !found)
     {
-        found = b.at(9 * i + col).isEq(digit);
+        found = at(i, col).val == digit;
+        if (!found && includeCands) found = at(i, col).candidates.contain(digit);
         i++;
     }
     return found;
 }
 
-bool Board::isInRow(int row, int digit)
+bool Board::isInRow(int row, int digit, bool includeCands)
 {
     assert(row >= 0 && row < 9);
     int i = 0;
     bool found = false;
     while (i < 9 && !found)
     {
-        found = b.at(9 * row + i).isEq(digit);
+        found = at(row, i).val == digit;
+        if (!found && includeCands) found = at(row, i).candidates.contain(digit);
         i++;
     }
     return found;
 }
 
-bool Board::isInBlock(int block, int digit)
+bool Board::isInBlock(int block, int digit, bool includeCands)
 {
     assert(block >= 0 && block < 9);
     int i = 0;
     bool found = false;
     while (i < 9 && !found)
     {
-        found = (atBlock(block, i).isEq(digit));
+        found = atBlock(block, i).val == digit;
+        if (!found && includeCands) found = atBlock(block, i).candidates.contain(digit);
         i++;
     }
     return found;
@@ -187,25 +190,22 @@ bool Board::isInBlock(int block, int digit)
 
 bool Board::isValid()
 {
-    for (Cell& cell : b)
+    for (int dig = 1; dig < 10; dig++)
     {
-        if (cell.isGap() && cell.lc() == 0) return false;
-
-        if (cell.isGap()) continue;
-        int val = cell.val;
-        cell.val = 0;
-        if (isInBlock(cell.blk, val) || isInCol(cell.col, val) || isInRow(cell.row, val))
+        for (int idx = 0; idx < 9; idx++)
         {
-            return false;
+            if (!(isInBlock(idx, dig, true) && isInCol(idx, dig, true) && isInRow(idx, dig, true)))
+            {
+                return false;
+            }
         }
-        cell.val = val;
     }
     return true;
 }
 
 bool Board::isSolved()
 {
-    for (Cell& cell : b)
+    for (Cell& cell : *this)
     {
         if (cell.isGap()) return false;
     }
