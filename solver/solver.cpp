@@ -22,9 +22,8 @@ string CandSet::to_string()
 {
     ostringstream stream;
     copy(data.begin(), data.end(), ostream_iterator<int>(stream, ","));
-    string res = stream.str();
-    res.pop_back();
-    return res;
+    string res = stream.str().substr(0, stream.str().size() - 1);
+    return "{" + res + "}";
 }
 
 bool CandSet::operator==(CandSet& op)
@@ -111,11 +110,7 @@ string Cell::cord2str()
 
 string Cell::cand2str()
 {
-    if (candidates.size() == 0)
-    {
-        return "{}";
-    }
-    return "{" + candidates.to_string() + "}";
+    return lc() == 0 ? "{}" : candidates.to_string();
 }
 
 
@@ -496,8 +491,8 @@ bool Solver::checkCellForHiddenTuple(Cell& cell, bool print_step)
                     cell.candidates.remove(allOtherC);
                     cell1->candidates.remove(allOtherC);
                     cell2->candidates.remove(allOtherC);
-                    if (print_step && tupleLen == 2) appendSolvStep(cell.row, cell.col, "Hidden Pair [" + uniqueC.to_string() + "] with cell " + cell1->cord2str());
-                    if (print_step && tupleLen == 3) appendSolvStep(cell.row, cell.col, "Hidden Triplet [" + uniqueC.to_string() + "] with cell " + cell1->cord2str() + " and cell " + cell2->cord2str());
+                    if (print_step && tupleLen == 2) appendSolvStep(cell.row, cell.col, "Hidden Pair " + uniqueC.to_string() + " with cell " + cell1->cord2str());
+                    if (print_step && tupleLen == 3) appendSolvStep(cell.row, cell.col, "Hidden Triplet " + uniqueC.to_string() + " in row with cell " + cell1->cord2str() + " and cell " + cell2->cord2str());
                     return true;
                 }
             }
@@ -513,8 +508,8 @@ bool Solver::checkCellForHiddenTuple(Cell& cell, bool print_step)
                     cell.candidates.remove(allOtherC);
                     cell1->candidates.remove(allOtherC);
                     cell2->candidates.remove(allOtherC);
-                    if (print_step && tupleLen == 2) appendSolvStep(cell.row, cell.col, "Hidden Pair [" + uniqueC.to_string() + "] with cell " + cell1->cord2str());
-                    if (print_step && tupleLen == 3) appendSolvStep(cell.row, cell.col, "Hidden Triplet [" + uniqueC.to_string() + "] with cell " + cell1->cord2str() + " and cell " + cell2->cord2str());
+                    if (print_step && tupleLen == 2) appendSolvStep(cell.row, cell.col, "Hidden Pair " + uniqueC.to_string() + " with cell " + cell1->cord2str());
+                    if (print_step && tupleLen == 3) appendSolvStep(cell.row, cell.col, "Hidden Triplet " + uniqueC.to_string() + " in col with cell " + cell1->cord2str() + " and cell " + cell2->cord2str());
                     return true;
                 }
             }
@@ -530,8 +525,8 @@ bool Solver::checkCellForHiddenTuple(Cell& cell, bool print_step)
                     cell.candidates.remove(allOtherC);
                     cell1->candidates.remove(allOtherC);
                     cell2->candidates.remove(allOtherC);
-                    if (print_step && tupleLen == 2) appendSolvStep(cell.row, cell.col, "Hidden Pair [" + uniqueC.to_string() + "] with cell " + cell1->cord2str());
-                    if (print_step && tupleLen == 3) appendSolvStep(cell.row, cell.col, "Hidden Triplet [" + uniqueC.to_string() + "] with cell " + cell1->cord2str() + " and cell " + cell2->cord2str());
+                    if (print_step && tupleLen == 2) appendSolvStep(cell.row, cell.col, "Hidden Pair " + uniqueC.to_string() + " with cell " + cell1->cord2str());
+                    if (print_step && tupleLen == 3) appendSolvStep(cell.row, cell.col, "Hidden Triplet " + uniqueC.to_string() + " in block with cell " + cell1->cord2str() + " and cell " + cell2->cord2str());
                     return true;
                 }
             }
@@ -565,7 +560,7 @@ bool Solver::checkCellForXWing(Cell& cell, bool print_step)
                 //note: For && and || C++ does Short-circuit evaluation.
                 if (updateCands(singleCands, cell, 'C', vector<int>{row, r}) | updateCands(singleCands, at(row, c), 'C', vector<int>{row, r}))
                 {
-                    if (print_step) appendSolvStep(row, col, "column-wise X-Wing with diag cell" + at(r, c).cord2str());
+                    if (print_step) appendSolvStep(row, col, "Column-wise X-Wing with diag cell " + at(r, c).cord2str());
                     return true;
                 }
             }
@@ -575,7 +570,7 @@ bool Solver::checkCellForXWing(Cell& cell, bool print_step)
             {
                 if (updateCands(singleCands, cell, 'R', vector<int>{col, c}) | updateCands(singleCands, at(r, col), 'R', vector<int>{col, c}))
                 {
-                    if (print_step) appendSolvStep(row, col, "row-wise X-Wing with diag cell" + at(r, c).cord2str());
+                    if (print_step) appendSolvStep(row, col, "Row-wise X-Wing with diag cell " + at(r, c).cord2str());
                     return true;
                 }
             }
@@ -604,7 +599,7 @@ bool Solver::checkCellForXYWing(Cell& cell, bool print_step)
             {
                 if (ref.candidates.remove(xz->candidates && yz->candidates))
                 {
-                    if (print_step) appendSolvStep(row, col, "XY wing");
+                    if (print_step) appendSolvStep(row, col, "XY wing with cell " + xz->cand2str() + " and cell " + yz->cand2str());
                     return true;
                 }
             }
@@ -617,7 +612,7 @@ bool Solver::checkCellForXYWing(Cell& cell, bool print_step)
                 bool reducedCands = updateCands(rem, at(yz->row, xz->col), 'r') | updateCands(rem, cell, 'r');
                 if (reducedCands)
                 {
-                    if (print_step) appendSolvStep(row, col, "XY wing in block-row scenario");
+                    if (print_step) appendSolvStep(row, col, "XY wing in block-row scenario with cell " + xz->cand2str() + " and cell " + yz->cand2str());
                     return true;
                 }
             }
@@ -630,7 +625,7 @@ bool Solver::checkCellForXYWing(Cell& cell, bool print_step)
                 bool reducedCands = updateCands(rem, at(xz->row, yz->col), 'c') | updateCands(rem, cell, 'c');
                 if (reducedCands)
                 {
-                    if (print_step) appendSolvStep(row, col, "XY wing in block-column scenario");
+                    if (print_step) appendSolvStep(row, col, "XY wing in block-column scenario with cell " + xz->cand2str() + " and cell " + yz->cand2str());
                     return true;
                 }
             }
@@ -655,7 +650,7 @@ bool Solver::checkCellForLockedCandsInBlocks(Cell& cell, bool print_step)
     lockedCands = cell.candidates - collectCands(cell, 'B', sameRow);
     if (lockedCands.size() > 0 && updateCands(lockedCands, cell, 'R', vector<int>{colstart, colstart + 1, colstart + 2}))
     {
-        if (print_step) appendSolvStep(row, col, "Cands [" + lockedCands.to_string() + "] are locked in row");
+        if (print_step) appendSolvStep(row, col, "Cands " + lockedCands.to_string() + " are locked in row");
         return true;
     }
     //check col-within-block scenario
@@ -663,7 +658,7 @@ bool Solver::checkCellForLockedCandsInBlocks(Cell& cell, bool print_step)
     lockedCands = cell.candidates - collectCands(cell, 'B', sameCol);
     if (lockedCands.size() > 0 && updateCands(lockedCands, cell, 'C', vector<int>{rowstart, rowstart + 1, rowstart + 2}))
     {
-        if (print_step) appendSolvStep(row, col, "Cands [" + lockedCands.to_string() + "] are locked in col");
+        if (print_step) appendSolvStep(row, col, "Cands " + lockedCands.to_string() + " are locked in col");
         return true;
     }
     //check block-within-row scenario
@@ -671,7 +666,7 @@ bool Solver::checkCellForLockedCandsInBlocks(Cell& cell, bool print_step)
     vector<int> exclBlkRow = {at(cell.row, cell.colBlkPos).blkidx, at(cell.row, cell.colBlkPos + 1).blkidx, at(cell.row, cell.colBlkPos + 2).blkidx};
     if (lockedCands.size() > 0 && updateCands(lockedCands, cell, 'B', exclBlkRow))
     {
-        if (print_step) appendSolvStep(row, col, "Cands [" + lockedCands.to_string() + "] are locked in block-row");
+        if (print_step) appendSolvStep(row, col, "Cands " + lockedCands.to_string() + " are locked in block-row");
         return true;
     }
     //check block-within-colunm scenario
@@ -679,7 +674,7 @@ bool Solver::checkCellForLockedCandsInBlocks(Cell& cell, bool print_step)
     vector<int> exclBlkCol = {at(cell.rowBlkPos, cell.col).blkidx, at(cell.rowBlkPos + 1, cell.col).blkidx, at(cell.rowBlkPos + 2, cell.col).blkidx};
     if (lockedCands.size() > 0 && updateCands(lockedCands, cell, 'B', exclBlkCol))
     {
-        if (print_step) appendSolvStep(row, col, "Cands [" + lockedCands.to_string() + "] are locked in block-column");
+        if (print_step) appendSolvStep(row, col, "Cands " + lockedCands.to_string() + " are locked in block-column");
         return true;
     }
     return false;
@@ -729,7 +724,7 @@ bool Solver::checkForIntersectingColorPairs(Cell& cell, bool print_step, Cell* c
         {
             if (at(nextC.row, curr->col).candidates.remove(candPair) | at(curr->row, nextC.col).candidates.remove(candPair))
             {
-                if (print_step) appendSolvStep(cell.row, cell.col, "Colored pair: Removed " + candPair.to_string() + " in (" + to_string(nextC.row) + ", " + to_string(curr->col) + ") or (" + to_string(curr->row) + ", " + to_string(nextC.col) + ")");
+                if (print_step) appendSolvStep(cell.row, cell.col, "Colored pair: Removed " + candPair.to_string() + " in " + at(nextC.row, curr->col).cord2str() + " or " + at(curr->row, nextC.col).cord2str());
                 return true;
             }
         }
@@ -745,7 +740,7 @@ bool Solver::checkForIntersectingColorPairs(Cell& cell, bool print_step, Cell* c
                 {
                     curr->candidates.remove(t0 && candPair);
                     nextC.candidates.remove(t0 && candPair);
-                    if (print_step) appendSolvStep(curr->row, curr->col, "Colored pair " + candPair.to_string() + " could be reduced due to a constellation with another Naked pair sharing one common candidate");
+                    if (print_step) appendSolvStep(curr->row, curr->col, "Two same-colored cells " + curr->cord2str() + " and " + nextC.cord2str() + " share a single cand with Naked pair in row " + to_string(i));
                     return true;
                 }
             }
@@ -758,7 +753,7 @@ bool Solver::checkForIntersectingColorPairs(Cell& cell, bool print_step, Cell* c
                 {
                     curr->candidates.remove(t0 && candPair);
                     nextC.candidates.remove(t0 && candPair);
-                    if (print_step) appendSolvStep(curr->row, curr->col, "Colored pair " + candPair.to_string() + " could be reduced due to a constellation with another Naked pair sharing one common candidate");
+                    if (print_step) appendSolvStep(curr->row, curr->col, "Two same-colored cells " + curr->cord2str() + " and " + nextC.cord2str() + " share a single cand with Naked pair in col " + to_string(j));
                     return true;
                 }
             }
@@ -837,8 +832,7 @@ bool Solver::solve(Board& quiz, int numIterations)
     //forcing chain
     if (!bIsSolved)
     {
-        Board b1 = (Board&)*this;
-        Board b2 = (Board&)*this;
+        Board bTry = (Board&)*this;
         for (Cell& cell : *this)
         {
             if (cell.lc() != 2)
@@ -847,32 +841,32 @@ bool Solver::solve(Board& quiz, int numIterations)
             }
             const int rmCand1 = cell.candidates.getCand(0);
             const int rmCand2 = cell.candidates.getCand(1);
-            b1.at(cell.row, cell.col).val = rmCand1;
-            b2.at(cell.row, cell.col).val = rmCand2;
             //check both options
-            bool bSolved1 = applyStrategies(b1, numIterations, false);
+            bTry.at(cell.row, cell.col).val = rmCand1;
+            bool bSolved1 = applyStrategies(bTry, numIterations, false);
             bool bValid1 = isValid();
-            bool bSolved2 = applyStrategies(b2, numIterations, false);
+            bTry.at(cell.row, cell.col).val = rmCand2;
+            bool bSolved2 = applyStrategies(bTry, numIterations, false);
             bool bValid2 = isValid();
+            //restore initial board
+            bTry.at(cell.row, cell.col).val = 0;
+            (Board&)*this = bTry;
             //successful forcing chain?
             if (bSolved1 && !bValid2)
             {
-                appendSolvStep(cell.row, cell.col, "Forcing chain: Could remove cand " + to_string(rmCand2) + " in cell " + cell.cord2str());
-                return applyStrategies(b1, numIterations); //is going to return true
+                cell.candidates.erase(rmCand2);
+                appendSolvStep(cell.row, cell.col, "Forcing chain: Second candidate " + to_string(rmCand2) + " leads to a contradiction within board");
+                bTry.at(cell.row, cell.col).val = rmCand1;
+                return applyStrategies(bTry, numIterations); //is going to return true
             }
-            else if (bSolved2 && !bValid1)
+            if (bSolved2 && !bValid1)
             {
-                appendSolvStep(cell.row, cell.col, "Forcing chain: Could remove cand " + to_string(rmCand1) + " in cell " + cell.cord2str());
-                return applyStrategies(b2, numIterations); //is going to return true
-            }
-            else
-            {
-                //restore old state
-                b1.at(cell.row, cell.col).val = 0;
-                b2.at(cell.row, cell.col).val = 0;
+                cell.candidates.erase(rmCand1);
+                appendSolvStep(cell.row, cell.col, "Forcing chain: Second candidate " + to_string(rmCand1) + " leads to a contradiction within board");
+                bTry.at(cell.row, cell.col).val = rmCand2;
+                return applyStrategies(bTry, numIterations); //is going to return true
             }
         }
-        (Board&)*this = b1;
     }
     return bIsSolved;
 }
