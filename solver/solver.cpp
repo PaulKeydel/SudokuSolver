@@ -420,13 +420,13 @@ bool Solver::checkCellForNakedTuple(Cell& cell, bool print_step)
     }
     for (int idx0 = 0; idx0 < 9; idx0++)
     {
-        for (int idx1 = 0; idx1 < 9; idx1++)
+        for (int idx1 = idx0; idx1 < 9; idx1++) //idx1 >= idx0 is for speed-up
         {
             int tupleLen = (idx0 == idx1) ? 2 : 3;
             //look for a possible tuple in same row, including current cell
             Cell* cell1 = &at(cell.row, idx0);
             Cell* cell2 = &at(cell.row, idx1);
-            if (cell1->lc() > 1 && cell2->lc() > 1 && cell1->col != cell.col && cell2->col != cell.col)
+            if (cell1->lc() > 1 && cell2->lc() > 1 && cell1->col > cell.col)
             {
                 CandSet u = cell.candidates + cell1->candidates + cell2->candidates;
                 if (u.size() == tupleLen && updateCands(u, cell, 'R', vector<int>{cell.col, cell1->col, cell2->col}))
@@ -439,7 +439,7 @@ bool Solver::checkCellForNakedTuple(Cell& cell, bool print_step)
             //look for a possible tuple in same colunm, including current cell
             cell1 = &at(idx0, cell.col);
             cell2 = &at(idx1, cell.col);
-            if (cell1->lc() > 1 && cell2->lc() > 1 && cell1->row != cell.row && cell2->row != cell.row)
+            if (cell1->lc() > 1 && cell2->lc() > 1 && cell1->row > cell.row)
             {
                 CandSet u = cell.candidates + cell1->candidates + cell2->candidates;
                 if (u.size() == tupleLen && updateCands(u, cell, 'C', vector<int>{cell.row, cell1->row, cell2->row}))
@@ -452,7 +452,7 @@ bool Solver::checkCellForNakedTuple(Cell& cell, bool print_step)
             //look for a possible tuple in same in same block, including current cell
             cell1 = &atBlock(cell.blk, idx0);
             cell2 = &atBlock(cell.blk, idx1);
-            if (cell1->lc() > 1 && cell2->lc() > 1 && cell1->blkidx != cell.blkidx && cell2->blkidx != cell.blkidx)
+            if (cell1->lc() > 1 && cell2->lc() > 1 && cell1->blkidx > cell.blkidx)
             {
                 CandSet u = cell.candidates + cell1->candidates + cell2->candidates;
                 if (u.size() == tupleLen && updateCands(u, cell, 'B', vector<int>{cell.blkidx, cell1->blkidx, cell2->blkidx}))
@@ -476,13 +476,13 @@ bool Solver::checkCellForHiddenTuple(Cell& cell, bool print_step)
     CandSet uniqueC, allOtherC;
     for (int idx0 = 0; idx0 < 9; idx0++)
     {
-        for (int idx1 = 0; idx1 < 9; idx1++)
+        for (int idx1 = idx0; idx1 < 9; idx1++) //idx1 >= idx0 is for speed-up
         {
             int tupleLen = (idx0 == idx1) ? 2 : 3;
             //search for a tuple along row
             Cell* cell1 = &at(cell.row, idx0);
             Cell* cell2 = &at(cell.row, idx1);
-            if (cell1->lc() > 1 && cell2->lc() > 1 && cell1->col != cell.col && cell2->col != cell.col)
+            if (cell1->lc() > 1 && cell2->lc() > 1 && cell1->col > cell.col)
             {
                 allOtherC = collectCands(cell, 'R', vector<int>{cell.col, cell1->col, cell2->col});
                 uniqueC = (cell.candidates + cell1->candidates + cell2->candidates) - allOtherC;
@@ -499,7 +499,7 @@ bool Solver::checkCellForHiddenTuple(Cell& cell, bool print_step)
             //search for a tuple along col
             cell1 = &at(idx0, cell.col);
             cell2 = &at(idx1, cell.col);
-            if (cell1->lc() > 1 && cell2->lc() > 1 && cell1->row != cell.row && cell2->row != cell.row)
+            if (cell1->lc() > 1 && cell2->lc() > 1 && cell1->row > cell.row)
             {
                 allOtherC = collectCands(cell, 'C', vector<int>{cell.row, cell1->row, cell2->row});
                 uniqueC = (cell.candidates + cell1->candidates + cell2->candidates) - allOtherC;
@@ -516,7 +516,7 @@ bool Solver::checkCellForHiddenTuple(Cell& cell, bool print_step)
             //search tuple within block
             cell1 = &atBlock(cell.blk, idx0);
             cell2 = &atBlock(cell.blk, idx1);
-            if (cell1->lc() > 1 && cell2->lc() > 1 && cell1->blkidx != cell.blkidx && cell2->blkidx != cell.blkidx)
+            if (cell1->lc() > 1 && cell2->lc() > 1 && cell1->blkidx > cell.blkidx)
             {
                 allOtherC = collectCands(cell, 'B', vector<int>{cell.blkidx, cell1->blkidx, cell2->blkidx});
                 uniqueC = (cell.candidates + cell1->candidates + cell2->candidates) - allOtherC;
@@ -794,11 +794,13 @@ bool Solver::applyStrategies(Board& quiz, int numIterations, bool print_steps)
     //fill each cell with its candidates
     fillCands();
     //try to solve
-    int it_count = 0;
-    bool solved = false;
-    while (!solved && (it_count <= numIterations))
+    int it_count  = 0;
+    bool solvable = true;
+    bool solved   = false;
+    while (solvable && !solved && (it_count <= numIterations))
     {
         it_count++;
+        solvable = false;
         for (Cell& cell : *this)
         {
             if (!cell.isGap())
@@ -813,11 +815,12 @@ bool Solver::applyStrategies(Board& quiz, int numIterations, bool print_steps)
             if (tryNext) tryNext = !checkCellForLockedCandsInBlocks(cell, print_steps);
             if (tryNext) tryNext = !checkCellForXWing(cell, print_steps);
             if (tryNext) tryNext = !checkCellForXYWing(cell, print_steps);
-            if (tryNext) checkForIntersectingColorPairs(cell, print_steps);
+            if (tryNext) tryNext = !checkForIntersectingColorPairs(cell, print_steps);
             if (!isValid())
             {
                 return false;
             }
+            else if (!tryNext) solvable = true;
         }
         solved = isSolved();
     }
