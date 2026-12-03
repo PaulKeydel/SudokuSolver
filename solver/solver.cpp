@@ -794,13 +794,12 @@ bool Solver::applyStrategies(Board& quiz, int numIterations, bool print_steps)
     //fill each cell with its candidates
     fillCands();
     //try to solve
-    int it_count  = 0;
-    bool solvable = true;
-    bool solved   = false;
-    while (solvable && !solved && (it_count <= numIterations))
+    int it_count = 0;
+    bool resolvable = true;
+    bool solved = false;
+    while (resolvable && !solved && (it_count <= numIterations))
     {
-        it_count++;
-        solvable = false;
+        resolvable = false;
         for (Cell& cell : *this)
         {
             if (!cell.isGap())
@@ -816,13 +815,17 @@ bool Solver::applyStrategies(Board& quiz, int numIterations, bool print_steps)
             if (tryNext) tryNext = !checkCellForXWing(cell, print_steps);
             if (tryNext) tryNext = !checkCellForXYWing(cell, print_steps);
             if (tryNext) tryNext = !checkForIntersectingColorPairs(cell, print_steps);
-            if (!isValid())
+            if (!tryNext && isValid())
             {
-                return false;
+                resolvable = true;
             }
-            else if (!tryNext) solvable = true;
+            else
+            {
+                if (!tryNext) return false; //quiz is invalid
+            }
         }
-        solved = isSolved();
+        solved = resolvable ? isSolved() : false;
+        it_count++;
     }
     return solved;
 }
