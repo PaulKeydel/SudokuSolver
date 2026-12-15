@@ -6,6 +6,9 @@ runForBoards() {
         if [ $? -eq 0 ]
         then
             echo "${filename} ... check"
+            #the following two lines are for debugging with Latex code
+            #txt=$( < outputs/code_steps.tex )
+            #echo "$txt" | grep "Two same-colored cells"
         else
             echo "${filename} ... cannot be solved"
         fi

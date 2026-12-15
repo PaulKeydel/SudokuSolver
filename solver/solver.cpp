@@ -587,11 +587,11 @@ bool Solver::checkCellForXYWing(Cell& cell, bool print_step)
     }
     int row = cell.row;
     int col = cell.col;
-    //check if we have a xy pattern in row-column scenario
     for (int idx0 = 0; idx0 < 9; idx0++)
     {
         for (int idx1 = 0; idx1 < 9; idx1++)
         {
+            //check if we have a xy pattern in row-column scenario
             Cell* xz = &at(row, idx1);
             Cell* yz = &at(idx0, col);
             Cell& ref = at(idx0, idx1);
@@ -599,7 +599,7 @@ bool Solver::checkCellForXYWing(Cell& cell, bool print_step)
             {
                 if (ref.candidates.remove(xz->candidates && yz->candidates))
                 {
-                    if (print_step) appendSolvStep(row, col, "XY wing with cell " + xz->cand2str() + " and cell " + yz->cand2str());
+                    if (print_step) appendSolvStep(row, col, "XY wing with cell " + xz->cand2str() + " and cell " + yz->cand2str() + " ");
                     return true;
                 }
             }
@@ -612,7 +612,7 @@ bool Solver::checkCellForXYWing(Cell& cell, bool print_step)
                 bool reducedCands = updateCands(rem, at(yz->row, xz->col), 'r') | updateCands(rem, cell, 'r');
                 if (reducedCands)
                 {
-                    if (print_step) appendSolvStep(row, col, "XY wing in block-row scenario with cell " + xz->cand2str() + " and cell " + yz->cand2str());
+                    if (print_step) appendSolvStep(row, col, "XY wing in block-row scenario with cell " + xz->cand2str() + " and cell " + yz->cand2str() + " ");
                     return true;
                 }
             }
@@ -625,7 +625,7 @@ bool Solver::checkCellForXYWing(Cell& cell, bool print_step)
                 bool reducedCands = updateCands(rem, at(xz->row, yz->col), 'c') | updateCands(rem, cell, 'c');
                 if (reducedCands)
                 {
-                    if (print_step) appendSolvStep(row, col, "XY wing in block-column scenario with cell " + xz->cand2str() + " and cell " + yz->cand2str());
+                    if (print_step) appendSolvStep(row, col, "XY wing in block-column scenario with cell " + xz->cand2str() + " and cell " + yz->cand2str() + " ");
                     return true;
                 }
             }
@@ -728,32 +728,56 @@ bool Solver::checkForIntersectingColorPairs(Cell& cell, bool print_step, Cell* c
                 return true;
             }
         }
-        //determine candPair by a Naked Pair that has only one candidate in common
-        if (nextC.row != curr->row && nextC.col != curr->col && nextC.pairColor == color)
+        //search for a either a row-wise or column-wise intersection between two same-colored cells ('cell' and 'curr') and a naked pair that has one candidate of 'candPair' in common
+        if (cell.row != curr->row && cell.col != curr->col && cell.pairColor == color)
         {
-            for (int i = 0; i < 9; i++)
+            if (nextC.row != curr->row && nextC.row != cell.row && nextC.col == curr->col && nextC.lc() == 2)
             {
-                if (i == curr->row || i == nextC.row) continue;
-                CandSet t0 = at(i, curr->col).candidates;
-                CandSet t1 = at(i, nextC.col).candidates;
-                if (t0.size() == 2 && t1.size() == 2 && t0 == t1 && (t0 && candPair).size() == 1)
+                CandSet t0 = nextC.candidates;
+                CandSet t1 = at(nextC.row, cell.col).candidates;
+                if (t0 == t1 && (t0 && candPair).size() == 1)
                 {
                     curr->candidates.remove(t0 && candPair);
-                    nextC.candidates.remove(t0 && candPair);
-                    if (print_step) appendSolvStep(curr->row, curr->col, "Two same-colored cells " + curr->cord2str() + " and " + nextC.cord2str() + " share a single cand with Naked pair in row " + to_string(i));
+                    cell.candidates.remove(t0 && candPair);
+                    if (print_step) appendSolvStep(curr->row, curr->col, "Two same-colored cells " + curr->cord2str() + " and " + cell.cord2str() + " share a single cand with Naked pair in row " + to_string(nextC.row));
                     return true;
                 }
             }
-            for (int j = 0; j < 9; j++)
+            if (nextC.row == curr->row && nextC.col != curr->col && nextC.col != cell.col && nextC.lc() == 2)
             {
-                if (j == curr->col || j == nextC.col) continue;
-                CandSet t0 = at(curr->row, j).candidates;
-                CandSet t1 = at(nextC.row, j).candidates;
-                if (t0.size() == 2 && t1.size() == 2 && t0 == t1 && (t0 && candPair).size() == 1)
+                CandSet t0 = nextC.candidates;
+                CandSet t1 = at(cell.row, nextC.col).candidates;
+                if (t0 == t1 && (t0 && candPair).size() == 1)
                 {
                     curr->candidates.remove(t0 && candPair);
-                    nextC.candidates.remove(t0 && candPair);
-                    if (print_step) appendSolvStep(curr->row, curr->col, "Two same-colored cells " + curr->cord2str() + " and " + nextC.cord2str() + " share a single cand with Naked pair in col " + to_string(j));
+                    cell.candidates.remove(t0 && candPair);
+                    if (print_step) appendSolvStep(curr->row, curr->col, "Two same-colored cells " + curr->cord2str() + " and " + cell.cord2str() + " share a single cand with Naked pair in col " + to_string(nextC.col));
+                    return true;
+                }
+            }
+        }
+        //search for an intersecting color pair with 'cell' and locked color pair 'nextC' that is induced by 'curr' in either row-within-block or column-within-block scenario
+        if (nextC.blk != curr->blk && color != cell.pairColor)
+        {
+            int rStartPos = at(nextC.rowBlkPos, nextC.col).blkidx;
+            int cStartPos = at(nextC.row, nextC.colBlkPos).blkidx;
+            vector<int> exclIdx = {rStartPos, rStartPos + 3, rStartPos + 6, cStartPos, cStartPos + 1, cStartPos + 2};
+            int numComCandsSubrow = (collectCands(nextC, 'r') && candPair).size();
+            int numComCandsSubcol = (collectCands(nextC, 'c') && candPair).size();
+            int numComCandsBlk    = (collectCands(nextC, 'B', exclIdx) && candPair).size();
+            if (nextC.row == curr->row && nextC.col != cell.col && curr->blk / 3 != cell.blk / 3 && numComCandsSubcol == 2 && numComCandsBlk == 0)
+            {
+                if (at(cell.row, nextC.col).candidates.remove(candPair))
+                {
+                    if (print_step) appendSolvStep(cell.row, nextC.col, "Locked color pair in column " + to_string(nextC.col) + " induced by cell " + curr->cord2str() + " intersects opposite color in cell " + cell.cord2str());
+                    return true;
+                }
+            }
+            if (nextC.col == curr->col && nextC.row != cell.row && curr->blk % 3 != cell.blk % 3 && numComCandsSubrow == 2 && numComCandsBlk == 0)
+            {
+                if (at(nextC.row, cell.col).candidates.remove(candPair))
+                {
+                    if (print_step) appendSolvStep(nextC.row, cell.col, "Locked color pair in row " + to_string(nextC.row) + " induced by cell " + curr->cord2str() + " intersects opposite color in cell " + cell.cord2str());
                     return true;
                 }
             }
